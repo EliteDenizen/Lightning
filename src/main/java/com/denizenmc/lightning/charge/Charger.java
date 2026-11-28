@@ -140,6 +140,14 @@ public final class Charger {
         );
     }
 
+    // Heads with names Minecraft doesn't allow can disconnect the player who receives them, so they're swapped
+    // for the fallback whatever tag produced them.
+    private Component repaired(final Component output) {
+        if (!Stash.holds(output) || !Stash.broken(output)) return output;
+        plugin.debug("Replaced a player head with an invalid name.");
+        return Stash.repair(output, fallback());
+    }
+
     private Component fallback() {
         try {
             return MiniMessage.miniMessage().deserialize(plugin.settings().faceFallback());
@@ -187,6 +195,7 @@ public final class Charger {
             ChargeState.close();
         }
 
+        output = repaired(output);
         if (viewer != null) state.effects().forEach(effect -> effect.accept(viewer));
         if (state.silent()) return;
 
@@ -386,6 +395,8 @@ public final class Charger {
         } finally {
             ChargeState.close();
         }
+
+        output = repaired(output);
 
         if (surface == Surface.ITEMS && plugin.settings().plainItemNames()) {
             output = output.decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);

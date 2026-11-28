@@ -72,14 +72,14 @@ public final class Placeholders {
     public static @NotNull String apply(@Nullable final Player viewer, @NotNull final String text) {
         if (!enabled || text.indexOf('%') < 0) return text;
         Trust level = trust;
-        if (level == Trust.ALL) return Sense.sectionToTags(PlaceholderAPI.setPlaceholders((OfflinePlayer) viewer, text));
+        if (level == Trust.ALL) return Sense.sectionToTags(resolve(viewer, text));
 
         Matcher matcher = TOKEN.matcher(text);
         StringBuilder out = null;
         int at = 0;
         while (matcher.find()) {
             String token = matcher.group();
-            String value = PlaceholderAPI.setPlaceholders((OfflinePlayer) viewer, token);
+            String value = resolve(viewer, token);
             if (value.equals(token)) continue;
             if (out == null) out = new StringBuilder(text.length() + 32);
             String contained = contain(value, level);
@@ -89,6 +89,17 @@ public final class Placeholders {
         }
         if (out == null) return text;
         return out.append(text, at, text.length()).toString();
+    }
+
+    // Lightning resolves placeholders on network threads, where some expansions fail, for example when they
+    // touch worlds or entities. A failing placeholder is left as written instead of dropping the whole message.
+    private static String resolve(@Nullable final Player viewer, final String text) {
+        try {
+            String value = PlaceholderAPI.setPlaceholders((OfflinePlayer) viewer, text);
+            return value == null ? text : value;
+        } catch (RuntimeException e) {
+            return text;
+        }
     }
 
     // Returns whether any value had tags escaped since the last call, and resets the flag.
@@ -105,7 +116,7 @@ public final class Placeholders {
      */
     public static @NotNull String raw(@Nullable final Player viewer, @NotNull final String text) {
         if (!enabled || text.indexOf('%') < 0) return text;
-        return PlaceholderAPI.setPlaceholders((OfflinePlayer) viewer, text);
+        return resolve(viewer, text);
     }
 
     // Escapes every tag a value isn't trusted to use, along with backslashes, which could otherwise escape the escape.

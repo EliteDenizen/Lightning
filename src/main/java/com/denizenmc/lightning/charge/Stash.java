@@ -59,6 +59,22 @@ final class Stash {
         return input.children(children);
     }
 
+    // Replaces heads the client would reject with the fallback, keeping any children.
+    static @NotNull Component repair(@NotNull final Component input, @NotNull final Component fallback) {
+        List<Component> children = new ArrayList<>(input.children().size());
+        for (Component child : input.children()) children.add(repair(child, fallback));
+        if (Faces.isBrokenHead(input)) return fallback.append(children);
+        return input.children(children);
+    }
+
+    static boolean broken(final Component component) {
+        if (Faces.isBrokenHead(component)) return true;
+        for (Component child : component.children()) {
+            if (broken(child)) return true;
+        }
+        return false;
+    }
+
     // Replaces every object component with the fallback, keeping any children.
     static @NotNull Component flatten(@NotNull final Component input, @NotNull final Component fallback) {
         List<Component> children = new ArrayList<>(input.children().size());

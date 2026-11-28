@@ -9,7 +9,7 @@ On top of formatting, Lightning adds:
 * **Rewires**: restyle hardcoded and vanilla messages where supported
 * **Custom commands**: commands with arguments, cooldowns and permissions, written in YAML
 
-Requires Paper or Folia 1.21+ and Java 21. See [here](https://docs.papermc.io/misc/java-install) how to update your installed Java version. [PlaceholderAPI](https://modrinth.com/plugin/placeholderapi) is optional.
+Requires Paper or Folia 1.21 to 26.3 and Java 21. See [here](https://docs.papermc.io/misc/java-install) how to update your installed Java version. [PlaceholderAPI](https://modrinth.com/plugin/placeholderapi) is optional.
 
 ## Note on processing
 Lightning only touches messages that contain its tags, so commands like `/home <name>` stay as they are. Player input is always treated as plain text, never as formatting.
@@ -28,8 +28,8 @@ You can find official releases in the following places:
 * DenizenMC: https://denizenmc.com/store/lightning
 
 ## Support
-Questions and bug reports go to our [Discord server](https://support.denizenmc.com/).
+Questions and bug reports go to our [Discord server](https://support.denizenmc.com/). If you find a security issue, please message us there privately instead of opening a public issue.
 
 ## Statistics
-Lightning collects anonymous statistics through Arrow Stats, an open-source statistics service. You can opt out in `plugins/Arrow Stats/config.yml`.
+Lightning collects anonymous statistics through Arrow Stats, an open-source statistics service. You can opt out in `plugins/ArrowStats/config.yml`.
 [![View Lightning statistics on Arrow Stats](https://arrowstats.org/plugin/21/image.png)](https://arrowstats.org/plugin/21)

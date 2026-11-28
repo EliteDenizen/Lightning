@@ -18,6 +18,11 @@ surfaces:
   titles: true
   bossbars: true
   tablist: true
+
+  # Player names in the tab list, as set by tab or nickname plugins.
+  # Only colors and styles are applied, since players can often pick their own nickname.
+  names: false
+
   scoreboards: true
   inventories: true
 
