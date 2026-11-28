@@ -12,6 +12,8 @@ public enum Surface {
     TITLES("titles", false, false),
     BOSSBARS("bossbars", false, false),
     TABLIST("tablist", false, false),
+    // Player names in the tab list. Names can come from nicknames players pick, so only looks are allowed.
+    NAMES("names", false, true),
     SCOREBOARDS("scoreboards", false, false),
     INVENTORIES("inventories", false, false),
     ITEMS("items", false, true),

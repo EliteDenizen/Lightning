@@ -20,6 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class Faces {
 
     public static final boolean SUPPORTED = available();
+    private static final java.util.regex.Pattern VALID_NAME = java.util.regex.Pattern.compile("[A-Za-z0-9_]{1,16}");
 
     private final Lightning plugin;
     private final Map<String, Component> heads = new ConcurrentHashMap<>();
@@ -43,6 +44,11 @@ public final class Faces {
 
     public static boolean isObject(@NotNull final Component component) {
         return SUPPORTED && HeadRenderer.isObject(component);
+    }
+
+    // Heads with names Minecraft doesn't allow, from <face:...>, MiniMessage's <head:...> or anywhere else.
+    public static boolean isBrokenHead(@NotNull final Component component) {
+        return SUPPORTED && HeadRenderer.isBrokenHead(component, VALID_NAME);
     }
 
     private Tag face(final ArgumentQueue args, final Context context) {
@@ -71,7 +77,10 @@ public final class Faces {
                     key -> HeadRenderer.shade(HeadRenderer.of(player, withHat), plugin.settings().faceShadow())));
         }
         // Use the configured fallback when no viewer is available, such as on a kick screen during login.
-        if (name == null) return Tag.selfClosingInserting(MiniMessage.miniMessage().deserialize(plugin.settings().faceFallback()));
+        // Clients reject heads with names Minecraft doesn't allow and can disconnect over it, so those get the fallback too.
+        if (name == null || !VALID_NAME.matcher(name).matches()) {
+            return Tag.selfClosingInserting(MiniMessage.miniMessage().deserialize(plugin.settings().faceFallback()));
+        }
         return Tag.selfClosingInserting(HeadRenderer.shade(HeadRenderer.named(name, hat), plugin.settings().faceShadow()));
     }
 

@@ -31,6 +31,15 @@ final class HeadRenderer {
         return component instanceof ObjectComponent;
     }
 
+    // A head named with something Minecraft doesn't allow as a player name fails on the client.
+    static boolean isBrokenHead(final Component component, final java.util.regex.Pattern validName) {
+        if (!(component instanceof ObjectComponent object) || !(object.contents() instanceof PlayerHeadObjectContents head)) return false;
+        String name = head.name();
+        return head.id() == null && head.texture() == null && head.profileProperties().isEmpty()
+                ? name == null || !validName.matcher(name).matches()
+                : name != null && !validName.matcher(name).matches();
+    }
+
     static Component named(final String name, final boolean hat) {
         return Component.object(ObjectContents.playerHead().name(name).hat(hat).build());
     }

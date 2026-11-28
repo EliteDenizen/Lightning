@@ -24,6 +24,7 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDe
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDisconnect;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityMetadata;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerOpenWindow;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerPlayerInfoUpdate;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerPlayerListHeaderAndFooter;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerResetScore;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerScoreboardObjective;
@@ -79,6 +80,8 @@ public final class SurfaceListener extends PacketListenerAbstract {
                 if (reaches(Surface.BOSSBARS)) bossbar(event, viewer);
             } else if (type == PacketType.Play.Server.PLAYER_LIST_HEADER_AND_FOOTER) {
                 if (reaches(Surface.TABLIST)) tablist(event, viewer);
+            } else if (type == PacketType.Play.Server.PLAYER_INFO_UPDATE) {
+                if (reaches(Surface.NAMES)) names(event, viewer);
             } else if (type == PacketType.Play.Server.TEAMS) team(event, viewer);
             else if (type == PacketType.Play.Server.SCOREBOARD_OBJECTIVE) objective(event, viewer);
             else if (type == PacketType.Play.Server.UPDATE_SCORE) score(event, viewer);
@@ -212,6 +215,20 @@ public final class SurfaceListener extends PacketListenerAbstract {
         List<Component> shown = Arrays.asList(shown(header, originals[0]), shown(footer, originals[1]));
         plugin.pulse().track(event.getUser(), viewer, Surface.TABLIST, "tablist", Arrays.asList(originals), shown,
                 fresh -> new WrapperPlayServerPlayerListHeaderAndFooter(fresh.get(0), fresh.get(1)));
+    }
+
+    // Tab list names, as set by tab plugins or nickname plugins.
+    private void names(final PacketSendEvent event, final Player viewer) {
+        WrapperPlayServerPlayerInfoUpdate packet = new WrapperPlayServerPlayerInfoUpdate(event);
+        if (!packet.getActions().contains(WrapperPlayServerPlayerInfoUpdate.Action.UPDATE_DISPLAY_NAME)) return;
+        boolean changed = false;
+        for (WrapperPlayServerPlayerInfoUpdate.PlayerInfo entry : packet.getEntries()) {
+            Charged charged = charge(entry.getDisplayName(), viewer, Surface.NAMES);
+            if (charged == null) continue;
+            entry.setDisplayName(charged.component());
+            changed = true;
+        }
+        if (changed) event.markForReEncode(true);
     }
 
     private void team(final PacketSendEvent event, final Player viewer) {

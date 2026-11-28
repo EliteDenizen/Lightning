@@ -64,7 +64,9 @@ public final class Settings {
 
         surfaces.clear();
         for (Surface surface : Surface.values()) {
-            if (config.getBoolean("surfaces." + surface.key(), true)) surfaces.add(surface);
+            // Surfaces added after a server set up its config stay off until enabled, so updating changes nothing.
+            boolean fallback = surface != Surface.NAMES;
+            if (config.getBoolean("surfaces." + surface.key(), fallback)) surfaces.add(surface);
         }
 
         messages.clear();
