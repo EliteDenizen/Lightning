@@ -11,13 +11,10 @@ import com.denizenmc.lightning.listener.Inspector;
 import com.denizenmc.lightning.listener.LegacyLoginScreen;
 import com.denizenmc.lightning.listener.LoginScreen;
 import com.denizenmc.lightning.listener.PlayerWatch;
-import com.denizenmc.lightning.listener.SurfaceListener;
 import com.denizenmc.lightning.metrics.Metrics;
 import com.denizenmc.lightning.rewire.Rewires;
 import com.denizenmc.lightning.spark.Sparks;
 import com.denizenmc.lightning.tag.Faces;
-import com.github.retrooper.packetevents.PacketEvents;
-import io.github.retrooper.packetevents.factory.spigot.SpigotPacketEventsBuilder;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
@@ -45,25 +42,20 @@ public final class Lightning extends JavaPlugin {
     private Charger charger;
     private Pulse pulse;
     private Metrics metrics;
-    private boolean packets;
-    private boolean shared;
-    private volatile boolean itemsSafe = true;
-    private SurfaceListener surfaceListener;
+    private static final String PACKETEVENTS_DOWNLOAD = "https://modrinth.com/plugin/packetevents";
+
+    // Null when the PacketEvents plugin isn't installed. Kept in its own class so Lightning can start without it.
+    private Packets packets;
     private final java.util.Map<String, Long> recentDebug = new java.util.concurrent.ConcurrentHashMap<>();
 
     @Override
     public void onLoad() {
+        // PacketEvents is a separate plugin. When it is installed, it has already created its instance at this point.
+        if (getServer().getPluginManager().getPlugin("packetevents") == null) return;
         try {
-            // An installed PacketEvents plugin has already created and loaded its instance at this point.
-            shared = PacketEvents.getAPI() != null;
-            if (!shared) {
-                PacketEvents.setAPI(SpigotPacketEventsBuilder.build(this));
-                PacketEvents.getAPI().getSettings().reEncodeByDefault(false).checkForUpdates(false).bStats(false);
-                PacketEvents.getAPI().load();
-            }
-            packets = true;
+            packets = Packets.attach(this);
         } catch (Throwable e) {
-            getLogger().log(Level.SEVERE, "PacketEvents failed to load. Messages from other plugins cannot be processed during this session.", e);
+            getLogger().log(Level.SEVERE, "PacketEvents is installed but couldn't be used.", e);
         }
     }
 
@@ -96,18 +88,7 @@ public final class Lightning extends JavaPlugin {
         getServer().getPluginManager().registerEvents(classExists("io.papermc.paper.event.connection.PlayerConnectionValidateLoginEvent")
                 ? new LoginScreen(this) : new LegacyLoginScreen(this), this);
 
-        if (packets) {
-            surfaceListener = new SurfaceListener(this);
-            PacketEvents.getAPI().getEventManager().registerListener(surfaceListener);
-            // The PacketEvents plugin initializes and shuts down its own instance.
-            if (!shared) PacketEvents.getAPI().init();
-            getLogger().info(shared
-                    ? "Using the installed PacketEvents plugin."
-                    : "Using the bundled PacketEvents " + LightningLoader.BUNDLED_VERSION
-                    + ". Install the PacketEvents plugin to receive protocol updates independently of Lightning.");
-            if (shared) warnIfOutdated();
-            itemsSafe = checkItems();
-        }
+        if (packets != null) packets.enable();
 
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             event.registrar().register("lightning", "Reload, test and inspect Lightning.", List.of("lt"), new LightningCommand(this));
@@ -123,7 +104,10 @@ public final class Lightning extends JavaPlugin {
 
         getLogger().info("Running on " + getServer().getName() + " " + getServer().getMinecraftVersion()
                 + (Faces.SUPPORTED ? "." : ". Player faces require Minecraft 1.21.9 or newer; using the configured fallback."));
-        if (!packets) getLogger().warning("PacketEvents is unavailable. Custom commands remain enabled, but packet-based message processing is disabled.");
+        if (packets == null) {
+            getLogger().severe("PacketEvents is not installed, so Lightning can't style messages from other plugins.");
+            getLogger().severe("Download it from " + PACKETEVENTS_DOWNLOAD + " and restart your server. Custom commands still work in the meantime.");
+        }
     }
 
     @Override
@@ -131,45 +115,11 @@ public final class Lightning extends JavaPlugin {
         if (pulse != null) pulse.stop();
         if (commands != null) commands.save();
         if (metrics != null) metrics.shutdown();
-        if (packets && shared && surfaceListener != null) PacketEvents.getAPI().getEventManager().unregisterListener(surfaceListener);
-        if (packets && !shared) PacketEvents.getAPI().terminate();
-    }
-
-    // PacketEvents before 2.15.0 misreads goat horns on 26.3. Rewriting item packets read that way could corrupt
-    // the items a player sees, so items are left alone until PacketEvents is updated.
-    private boolean checkItems() {
-        try {
-            boolean newServer = PacketEvents.getAPI().getServerManager().getVersion()
-                    .isNewerThanOrEquals(com.github.retrooper.packetevents.manager.server.ServerVersion.V_26_3);
-            boolean oldPackets = PacketEvents.getAPI().getVersion()
-                    .isOlderThan(com.github.retrooper.packetevents.util.PEVersion.fromString("2.15.0"));
-            if (newServer && oldPackets) {
-                if (settings.reaches(com.denizenmc.lightning.charge.Surface.ITEMS)) {
-                    getLogger().warning("Item names and lore are not processed on this Minecraft version until PacketEvents 2.15.0 or newer is installed.");
-                }
-                return false;
-            }
-        } catch (Throwable ignored) {
-            // Older PacketEvents builds don't know 26.3 and can't run on it anyway.
-        }
-        return true;
+        if (packets != null) packets.disable();
     }
 
     public boolean itemsSafe() {
-        return itemsSafe;
-    }
-
-    // An older PacketEvents plugin may not know newer packets, such as dialogs, or the newest Minecraft version.
-    private void warnIfOutdated() {
-        try {
-            com.github.retrooper.packetevents.util.PEVersion installed = PacketEvents.getAPI().getVersion();
-            if (installed.isOlderThan(com.github.retrooper.packetevents.util.PEVersion.fromString(LightningLoader.BUNDLED_VERSION))) {
-                getLogger().warning("The installed PacketEvents " + installed + " is older than " + LightningLoader.BUNDLED_VERSION
-                        + ", which Lightning is tested with. Update it if newer Minecraft versions or dialogs don't work.");
-            }
-        } catch (Throwable ignored) {
-            // Very old PacketEvents builds don't report their version.
-        }
+        return packets != null && packets.itemsSafe();
     }
 
     private static boolean classExists(final String name) {
@@ -189,7 +139,10 @@ public final class Lightning extends JavaPlugin {
         commands.load();
         faces.clear();
         charger.rebuild();
-        if (packets) pulse.start();
+        if (packets != null) {
+            packets.refresh();
+            pulse.start();
+        }
         getLogger().info("Loaded " + count(sparks.names().size(), "spark") + ", " + count(rewires.size(), "rewire") + " and "
                 + count(commands.size(), "command") + " in " + (System.nanoTime() - started) / 1_000_000 + "ms.");
     }

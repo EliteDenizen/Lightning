@@ -33,9 +33,7 @@ final class Clients {
         if (!Faces.SUPPORTED || viewer == null) return false;
         if (packetEvents) {
             try {
-                ClientVersion version = PacketEvents.getAPI().getPlayerManager().getClientVersion(viewer);
-                // An unknown version is treated as too old, since sending objects to an old client disconnects it.
-                return version != null && version != ClientVersion.UNKNOWN && !version.isOlderThan(ClientVersion.V_1_21_9);
+                return Modern.objects(viewer);
             } catch (Throwable e) {
                 // PacketEvents is missing or failed to load; ask ViaVersion instead from now on.
                 packetEvents = false;
@@ -45,6 +43,16 @@ final class Clients {
         // Without ViaVersion every client must match the server's version, which supports objects.
         if (protocol == NO_VIA) return true;
         return protocol >= OBJECTS_PROTOCOL;
+    }
+
+    // Kept in its own class so Clients still loads when PacketEvents isn't installed.
+    private static final class Modern {
+
+        private static boolean objects(final Player viewer) {
+            ClientVersion version = PacketEvents.getAPI().getPlayerManager().getClientVersion(viewer);
+            // An unknown version is treated as too old, since sending objects to an old client disconnects it.
+            return version != null && version != ClientVersion.UNKNOWN && !version.isOlderThan(ClientVersion.V_1_21_9);
+        }
     }
 
     // Reads the client's protocol from ViaVersion through reflection, so Lightning never needs it at compile time.

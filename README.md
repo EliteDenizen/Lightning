@@ -9,7 +9,7 @@ On top of formatting, Lightning adds:
 * **Rewires**: restyle hardcoded and vanilla messages where supported
 * **Custom commands**: commands with arguments, cooldowns and permissions, written in YAML
 
-Requires Paper or Folia 1.21 to 26.3 and Java 21. See [here](https://docs.papermc.io/misc/java-install) how to update your installed Java version. [PlaceholderAPI](https://modrinth.com/plugin/placeholderapi) is optional.
+Requires Paper or Folia 1.21 to 26.3, Java 21 and the [PacketEvents](https://modrinth.com/plugin/packetevents) plugin. See [here](https://docs.papermc.io/misc/java-install) how to update your installed Java version. [PlaceholderAPI](https://modrinth.com/plugin/placeholderapi) is optional.
 
 ## Note on processing
 Lightning only touches messages that contain its tags, so commands like `/home <name>` stay as they are. It never touches the chat players type themselves, only messages sent by the server and other plugins.

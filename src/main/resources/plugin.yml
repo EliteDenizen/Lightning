@@ -1,7 +1,6 @@
 name: Lightning
 version: '${version}'
 main: com.denizenmc.lightning.Lightning
-paper-plugin-loader: com.denizenmc.lightning.LightningLoader
 api-version: '1.21'
 folia-supported: true
 author: EliteDenizen
