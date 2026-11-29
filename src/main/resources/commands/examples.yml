@@ -1,5 +1,5 @@
 # Custom Commands
-# Documentation: https://hub.denizenmc.com/docs/lightning/commands
+# Documentation: https://denizenmc.com/docs/lightning/custom-commands
 #
 # Define custom commands in YAML files inside the commands/ directory.
 # Each top-level key becomes a command with tab completion and argument

@@ -1,5 +1,5 @@
 # Sparks
-# Documentation: https://hub.denizenmc.com/docs/lightning/sparks
+# Documentation: https://denizenmc.com/docs/lightning/sparks
 #
 # Define reusable text components for your server. Sparks can reference other
 # Sparks, allowing you to build complex messages from smaller components.

@@ -33,6 +33,9 @@ public final class Doctor {
             "font", "newline", "lang", "translate", "selector", "score", "shadow", "head", "sprite", "smallcaps", "upper", "lower",
             "charge", "center", "clock", "face", "spark", "actionbar", "title", "sound", "silent");
     private static final int SHOWN = 12;
+    private static final java.util.Set<String> OWN_PLACEHOLDERS = java.util.Set.of(
+            "prefix", "sparks", "rewires", "commands", "usage", "count", "names", "surface", "time", "name",
+            "choices", "files", "found", "lines");
 
     private final Lightning plugin;
 
@@ -97,6 +100,8 @@ public final class Doctor {
                 continue;
             }
             if (plugin.charger().knows(name) || plugin.sparks().get(name) != null) continue;
+            // Lightning's own messages use these as placeholders, so they aren't typos there.
+            if (file.startsWith("Lightning") && OWN_PLACEHOLDERS.contains(name)) continue;
 
             // Report likely misspellings while ignoring tags that may belong to the original plugin.
             String guess = closest(name);

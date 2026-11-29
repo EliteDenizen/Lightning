@@ -1,5 +1,5 @@
 # Rewires
-# Documentation: https://hub.denizenmc.com/docs/lightning/rewires
+# Documentation: https://denizenmc.com/docs/lightning/rewires
 #
 # Rewires customize messages that cannot be edited through their original
 # configuration, including hardcoded plugin text and Minecraft's own messages.

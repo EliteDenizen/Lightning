@@ -1,5 +1,5 @@
 # Sparks
-# Documentation: https://hub.denizenmc.com/docs/lightning/sparks
+# Documentation: https://denizenmc.com/docs/lightning/sparks
 #
 # Sparks are reusable text components defined in YAML files inside the sparks/
 # directory. Each key becomes available as <spark:name> in supported Lightning

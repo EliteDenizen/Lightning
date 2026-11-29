@@ -1,7 +1,7 @@
 ## Lightning
-[![Paper & Folia](https://tools.denizenmc.com/api/cloud/raw/dNCtFT6Rtt3N.png)](https://papermc.io) [![Java 21](https://tools.denizenmc.com/api/cloud/raw/g8AGSg245TBX.png)](https://docs.papermc.io/misc/java-install) [![Documentation](https://tools.denizenmc.com/api/cloud/raw/wEKeXC9SUNo3.png)](https://hub.denizenmc.com/docs/lightning) [![Discord](https://tools.denizenmc.com/api/cloud/raw/ESwZALwTz4Sp.png)](https://support.denizenmc.com/)
+[![Paper & Folia](https://tools.denizenmc.com/api/cloud/raw/dNCtFT6Rtt3N.png)](https://papermc.io) [![Java 21](https://tools.denizenmc.com/api/cloud/raw/g8AGSg245TBX.png)](https://docs.papermc.io/misc/java-install) [![Documentation](https://tools.denizenmc.com/api/cloud/raw/wEKeXC9SUNo3.png)](https://denizenmc.com/docs/lightning) [![Discord](https://tools.denizenmc.com/api/cloud/raw/ESwZALwTz4Sp.png)](https://support.denizenmc.com/)
 
-Lets you use [MiniMessage](https://docs.advntr.dev/minimessage/format) in messages from any plugin, including plugins that only support legacy `&` codes. See our [documentation](https://hub.denizenmc.com/docs/lightning) for more information.
+Lets you use [MiniMessage](https://docs.advntr.dev/minimessage/format) in messages from any plugin, including plugins that only support legacy `&` codes. See our [documentation](https://denizenmc.com/docs/lightning) for more information.
 
 On top of formatting, Lightning adds:
 * **Sparks**: reusable tags for prefixes, colors, placeholders and translations
@@ -12,7 +12,9 @@ On top of formatting, Lightning adds:
 Requires Paper or Folia 1.21 to 26.3 and Java 21. See [here](https://docs.papermc.io/misc/java-install) how to update your installed Java version. [PlaceholderAPI](https://modrinth.com/plugin/placeholderapi) is optional.
 
 ## Note on processing
-Lightning only touches messages that contain its tags, so commands like `/home <name>` stay as they are. Player input is always treated as plain text, never as formatting.
+Lightning only touches messages that contain its tags, so commands like `/home <name>` stay as they are. It never touches the chat players type themselves, only messages sent by the server and other plugins.
+
+Anything a player types (chat, commands, signs, anvil names) is treated as plain text, even when another plugin repeats it in a message, so players can't sneak in clicks, hovers or sounds. Placeholder values, item names and entity names can only change how text looks.
 
 ## Usage
 Once Lightning is installed, MiniMessage works in other plugins' configs:
