@@ -39,6 +39,9 @@ public final class CommandBook {
     private final Ledger ledger;
     private final Runner runner;
     private volatile Map<String, Spec> commands = Map.of();
+    // What was registered with the server, by command name. Players only see these until the next restart.
+    private volatile Map<String, String> registered = Map.of();
+    private volatile boolean registeredOnce;
 
     public CommandBook(@NotNull final Lightning plugin) {
         this.plugin = plugin;
@@ -90,16 +93,60 @@ public final class CommandBook {
         ledger.reset(player);
     }
 
-    // Reloads update existing command behavior. New commands and arguments require a restart
-    // because players receive command declarations when they join.
+    // Reloads update existing command behavior. New commands and arguments need /minecraft:reload or a restart,
+    // since Paper only rebuilds the command tree then. Paper calls this again on /minecraft:reload.
     public void register(@NotNull final Commands registrar) {
+        Map<String, String> shapes = new HashMap<>();
         for (Spec spec : commands.values()) {
-            Set<String> taken = registrar.register(literal(spec.name(), spec, spec.name()).build(),
-                    spec.description().isEmpty() ? null : spec.description(), spec.aliases());
-            if (!taken.contains(spec.name())) {
-                plugin.getLogger().warning("/" + spec.name() + " is taken by another plugin, use /lightning:" + spec.name() + " for yours.");
+            // One broken command shouldn't stop the others from registering.
+            try {
+                Set<String> taken = registrar.register(literal(spec.name(), spec, spec.name()).build(),
+                        spec.description().isEmpty() ? null : spec.description(), spec.aliases());
+                shapes.put(spec.name(), shape(spec));
+                if (!taken.contains(spec.name())) {
+                    plugin.getLogger().warning("/" + spec.name() + " is taken by another plugin, use /lightning:" + spec.name() + " for yours.");
+                }
+            } catch (RuntimeException e) {
+                plugin.getLogger().warning("/" + spec.name() + " couldn't be registered: " + e.getMessage());
             }
         }
+        registered = Map.copyOf(shapes);
+        registeredOnce = true;
+    }
+
+    /**
+     * Commands whose new or changed name, aliases, arguments or subcommands only apply after a restart,
+     * such as "/acheck is new". Removed commands are not listed: they stop working right away.
+     */
+    public @NotNull List<String> pendingRestart() {
+        if (!registeredOnce) return List.of();
+        Map<String, String> before = registered;
+        List<String> pending = new ArrayList<>();
+        for (Spec spec : commands.values()) {
+            String old = before.get(spec.name());
+            if (old == null) pending.add("/" + spec.name() + " is new");
+            else if (!old.equals(shape(spec))) pending.add("/" + spec.name() + " has new aliases, arguments or subcommands");
+        }
+        return pending;
+    }
+
+    // Sends every online player their command list again, so removed commands and changed permissions show up right away.
+    public void refreshPlayers() {
+        for (Player player : plugin.getServer().getOnlinePlayers()) {
+            player.getScheduler().run(plugin, task -> player.updateCommands(), null);
+        }
+    }
+
+    // Everything about a command that is fixed when it is registered with the server.
+    private static String shape(final Spec spec) {
+        StringBuilder out = new StringBuilder(spec.name()).append(spec.aliases()).append('(');
+        for (Arg arg : spec.args()) {
+            out.append(arg.name()).append(':').append(arg.kind()).append(arg.optional() ? "?" : "").append(arg.options())
+                    .append(':').append(arg.min()).append(':').append(arg.max()).append(',');
+        }
+        out.append(')');
+        spec.subcommands().values().stream().map(CommandBook::shape).sorted().forEach(child -> out.append('[').append(child).append(']'));
+        return out.toString();
     }
 
     private void read(final String file, final Path path, final Map<String, Spec> found) {
@@ -122,12 +169,15 @@ public final class CommandBook {
 
     private LiteralArgumentBuilder<CommandSourceStack> literal(final String word, final Spec spec, final String label) {
         LiteralArgumentBuilder<CommandSourceStack> node = Commands.literal(word);
-        if (spec.permission() != null) node.requires(source -> source.getSender().hasPermission(spec.permission()));
+        // Checked against the latest loaded definition, so permission changes and removed commands apply on reload.
+        node.requires(source -> allowed(spec, source.getSender()));
         for (Spec child : spec.subcommands().values()) node.then(literal(child.name(), child, label + " " + child.name()));
 
         node.executes(context -> {
-            if (spec.required() > 0 || (spec.actions().isEmpty() && !spec.subcommands().isEmpty())) {
-                runner.notify(context.getSource().getSender(), live(spec), "usage", Placeholder.unparsed("usage", live(spec).usage(label)));
+            Spec now = live(spec);
+            if (now == null) return removed(context.getSource().getSender());
+            if (now.required() > 0 || (now.actions().isEmpty() && !now.subcommands().isEmpty())) {
+                runner.notify(context.getSource().getSender(), now, "usage", Placeholder.unparsed("usage", now.usage(label)));
                 return 0;
             }
             return execute(spec, context, 0);
@@ -155,14 +205,27 @@ public final class CommandBook {
 
     private int execute(final Spec spec, final CommandContext<CommandSourceStack> context, final int provided) throws CommandSyntaxException {
         CommandSender sender = context.getSource().getSender();
-        Map<String, String> values = values(spec, context, provided, sender);
+        Spec now = live(spec);
+        if (now == null) return removed(sender);
+        Map<String, String> values = values(spec, now, context, provided, sender);
         if (values == null) return 0;
-        runner.run(live(spec), sender, values);
+        runner.run(now, sender, values);
         return 1;
     }
 
-    private @Nullable Map<String, String> values(final Spec spec, final CommandContext<CommandSourceStack> context, final int provided,
-                                                 final CommandSender sender) throws CommandSyntaxException {
+    private boolean allowed(final Spec spec, final CommandSender sender) {
+        Spec now = live(spec);
+        return now != null && (now.permission() == null || sender.hasPermission(now.permission()));
+    }
+
+    // A client can still send a command it saw before the reload, so it gets a short reply instead of the old actions.
+    private int removed(final CommandSender sender) {
+        sender.sendMessage(plugin.message("removed"));
+        return 0;
+    }
+
+    private @Nullable Map<String, String> values(final Spec spec, final Spec now, final CommandContext<CommandSourceStack> context,
+                                                 final int provided, final CommandSender sender) throws CommandSyntaxException {
         Map<String, String> values = new HashMap<>();
         for (int i = 0; i < spec.args().size(); i++) {
             Arg arg = spec.args().get(i);
@@ -182,11 +245,11 @@ public final class CommandBook {
                 default -> context.getArgument(arg.name(), String.class);
             };
             if (value == null) {
-                runner.notify(sender, live(spec), "offline", Placeholder.unparsed("name", arg.name()));
+                runner.notify(sender, now, "offline", Placeholder.unparsed("name", arg.name()));
                 return null;
             }
             if (arg.kind() == Arg.Kind.CHOICE && !arg.options().contains(value.toLowerCase(Locale.ROOT))) {
-                runner.notify(sender, live(spec), "choice", Placeholder.unparsed("choices", String.join(", ", arg.options())));
+                runner.notify(sender, now, "choice", Placeholder.unparsed("choices", String.join(", ", arg.options())));
                 return null;
             }
             values.put(arg.name(), value);
@@ -195,11 +258,12 @@ public final class CommandBook {
     }
 
     // The registered argument tree stays fixed until restart, but command behavior uses the latest loaded definition.
-    private Spec live(final Spec built) {
+    // Returns null when the command was removed or disabled since it was registered.
+    private @Nullable Spec live(final Spec built) {
         String[] parts = built.path().split("\\.");
         Spec spec = commands.get(parts[0]);
         for (int i = 1; i < parts.length && spec != null; i++) spec = spec.subcommands().get(parts[i]);
-        return spec == null ? built : spec;
+        return spec;
     }
 
     private Spec parse(final String path, final String name, final ConfigurationSection section, final String file, final Spec.Sender inherited) {
@@ -236,7 +300,12 @@ public final class CommandBook {
             for (String key : children.getKeys(false)) {
                 ConfigurationSection child = children.getConfigurationSection(key);
                 String word = key.toLowerCase(Locale.ROOT);
-                if (child != null && child.getBoolean("enabled", true)) subcommands.put(word, parse(path + "." + word, word, child, file, sender));
+                if (child == null || !child.getBoolean("enabled", true)) continue;
+                if (!word.matches("[a-z0-9_-]+")) {
+                    plugin.getLogger().warning(where + ": skipped subcommand '" + key + "', names can only use letters, numbers, dashes and underscores.");
+                    continue;
+                }
+                subcommands.put(word, parse(path + "." + word, word, child, file, sender));
             }
         }
 
@@ -246,7 +315,19 @@ public final class CommandBook {
             for (String key : custom.getKeys(false)) messages.put(key.toLowerCase(Locale.ROOT), custom.getString(key, ""));
         }
 
-        return new Spec(path, name, section.getStringList("aliases"), section.getString("description", ""),
+        List<String> aliases = new ArrayList<>();
+        for (String alias : section.getStringList("aliases")) {
+            String clean = alias.trim().toLowerCase(Locale.ROOT);
+            if (clean.matches("[a-z0-9_-]+")) aliases.add(clean);
+            else plugin.getLogger().warning(where + ": skipped alias '" + alias + "', aliases can only use letters, numbers, dashes and underscores.");
+        }
+        for (Arg arg : args) {
+            if (Set.of("player", "world", "uuid").contains(arg.name())) {
+                plugin.getLogger().warning(where + ": argument '" + arg.name() + "' replaces the built-in {" + arg.name() + "} in this command.");
+            }
+        }
+
+        return new Spec(path, name, List.copyOf(aliases), section.getString("description", ""),
                 section.getString("permission"), sender, Durations.millis(section.getString("cooldown"), 0L),
                 limit(section, where), section.getString("usage"), Map.copyOf(messages), List.copyOf(args),
                 steps(section.get("actions")), Map.copyOf(subcommands));

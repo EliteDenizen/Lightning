@@ -98,7 +98,7 @@ debug: false
 # <prefix> inserts the configured prefix. Other placeholders are resolved
 # by Lightning where applicable.
 messages:
-  prefix: "<gradient:#FFE259:#FFA751><bold>Lightning</bold></gradient> <#5c5c5c>»</#5c5c5c>"
+  prefix: "<gradient:#FFE259:#FFA751>Lightning</gradient> <#5c5c5c>»</#5c5c5c>"
   denied: "<prefix> You do not have permission to use this command."
   reloaded: "<prefix> Configuration reloaded. Loaded <#ffd36e><sparks></#ffd36e> Sparks, <#ffd36e><rewires></#ffd36e> Rewires, and <#ffd36e><commands></#ffd36e> commands."
   help: "<prefix> Available commands: <#ffd36e>/lightning</#ffd36e> reload, parse, sparks, inspect, check, convert, debug"
@@ -111,6 +111,8 @@ messages:
   console: "<prefix> This command can only be used from the console."
   cooldown: "<prefix> Please wait <#ffd36e><time></#ffd36e> before using this command again."
   limit: "<prefix> You have reached the usage limit for this command."
+  removed: "<prefix> This command was removed. It disappears completely after a restart."
+  restart: "<prefix> <#ffd36e><changes></#ffd36e>. Run /minecraft:reload or restart the server to apply."
   offline: "<prefix> <#ffd36e><name></#ffd36e> is not currently online."
   choice: "<prefix> Choose one of the following: <#ffd36e><choices></#ffd36e>."
   debugging: "<prefix> Debug mode enabled. Detailed output will be sent to the console until the next reload."

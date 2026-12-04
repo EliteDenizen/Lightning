@@ -54,6 +54,9 @@ public final class LightningCommand implements BasicCommand {
                         Placeholder.unparsed("sparks", String.valueOf(plugin.sparks().names().size())),
                         Placeholder.unparsed("rewires", String.valueOf(plugin.rewires().size())),
                         Placeholder.unparsed("commands", String.valueOf(plugin.commands().size()))));
+                // New commands and changed arguments only reach players after a restart, so say which ones are waiting.
+                java.util.List<String> pending = plugin.commands().pendingRestart();
+                if (!pending.isEmpty()) sender.sendMessage(plugin.message("restart", Placeholder.unparsed("changes", String.join(", ", pending))));
             }
             case "parse" -> parse(sender, args);
             case "sparks" -> sender.sendMessage(plugin.message("sparks",

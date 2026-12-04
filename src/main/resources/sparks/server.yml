@@ -5,7 +5,7 @@
 # Sparks, allowing you to build complex messages from smaller components.
 
 # Server name with gradient formatting.
-name: "<gradient:#FFE259:#FFA751><bold>Stormcraft</bold></gradient>"
+name: "<gradient:#FFE259:#FFA751>Stormcraft</gradient>"
 
 # Standard server prefix.
 prefix: "<spark:name> <spark:dim>»</spark>"

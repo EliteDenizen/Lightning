@@ -91,6 +91,13 @@ record Arg(@NotNull String name, @NotNull Kind kind, double min, double max, @No
 
         double min = number(entry.get("min"), kind == Kind.NUMBER ? Integer.MIN_VALUE : -Double.MAX_VALUE);
         double max = number(entry.get("max"), kind == Kind.NUMBER ? Integer.MAX_VALUE : Double.MAX_VALUE);
+        // Brigadier refuses a range that ends before it starts, which would stop every command from registering.
+        if (min > max) {
+            problems.add("argument '" + name + "' has a min above its max, so they were swapped");
+            double swap = min;
+            min = max;
+            max = swap;
+        }
         Object fallback = entry.get("default");
         boolean optional = fallback != null || Boolean.TRUE.equals(entry.get("optional"));
         return new Arg(name, kind, min, max, List.copyOf(options), optional, fallback == null ? null : fallback.toString());

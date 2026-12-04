@@ -51,10 +51,11 @@ final class Runner {
         }
         if (player != null) ledger.record(player.getUniqueId(), spec);
 
-        values.put("player", sender.getName());
+        // An argument with the same name wins, so a command like /pay <player> pays who was typed, not the sender.
+        values.putIfAbsent("player", sender.getName());
         if (player != null) {
-            values.put("world", player.getWorld().getName());
-            values.put("uuid", player.getUniqueId().toString());
+            values.putIfAbsent("world", player.getWorld().getName());
+            values.putIfAbsent("uuid", player.getUniqueId().toString());
         }
         execute(spec.actions(), 0, new Context(sender, player, values), () -> {
         });

@@ -31,8 +31,11 @@ public final class Pulse {
         this.plugin = plugin;
     }
 
+    // Restarts the timer with the current interval. Tracked lines are kept, so animations keep running across a reload.
     public void start() {
-        stop();
+        if (task != null) task.cancel();
+        task = null;
+        if (plugin.settings().pulse() <= 0) beats.clear();
         long every = plugin.settings().pulse();
         if (every <= 0) return;
         task = Bukkit.getAsyncScheduler().runAtFixedRate(plugin, scheduled -> beat(), every, every, TimeUnit.MILLISECONDS);
@@ -82,6 +85,11 @@ public final class Pulse {
                 if (!beat.viewer.isOnline()) {
                     beats.remove(entry.getKey());
                     break;
+                }
+                // A surface turned off by a reload stops animating instead of being sent charged text.
+                if (!plugin.settings().reaches(beat.surface)) {
+                    entry.getValue().remove(line.getKey());
+                    continue;
                 }
                 try {
                     List<Component> fresh = recharge(beat);

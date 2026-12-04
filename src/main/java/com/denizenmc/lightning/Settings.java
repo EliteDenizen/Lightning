@@ -139,6 +139,12 @@ public final class Settings {
     }
 
     public @NotNull String message(@NotNull final String key) {
-        return messages.getOrDefault(key.toLowerCase(Locale.ROOT), key);
+        String wanted = key.toLowerCase(Locale.ROOT);
+        String written = messages.get(wanted);
+        if (written != null) return written;
+        // Messages added in an update are missing from older configs, so the bundled default is used instead.
+        // getString with a fallback skips the bundled defaults, so ask without one.
+        String bundled = plugin.getConfig().getString("messages." + wanted);
+        return bundled == null ? key : bundled;
     }
 }

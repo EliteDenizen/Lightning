@@ -137,6 +137,9 @@ public final class Lightning extends JavaPlugin {
         sparks.load();
         rewires.load();
         commands.load();
+        commands.refreshPlayers();
+        List<String> pending = commands.pendingRestart();
+        if (!pending.isEmpty()) getLogger().warning(String.join(", ", pending) + ". Run /minecraft:reload or restart the server to apply.");
         faces.clear();
         charger.rebuild();
         if (packets != null) {
