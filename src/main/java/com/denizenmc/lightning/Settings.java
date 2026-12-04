@@ -59,7 +59,7 @@ public final class Settings {
             zone = zoneName.equalsIgnoreCase("server") ? ZoneId.systemDefault() : ZoneId.of(zoneName);
         } catch (DateTimeException e) {
             zone = ZoneId.systemDefault();
-            plugin.getLogger().warning("Unknown time zone '" + zoneName + "'. Using the system default.");
+            plugin.getLogger().warning("The time zone '" + zoneName + "' is unknown, so the system default is used instead.");
         }
 
         surfaces.clear();

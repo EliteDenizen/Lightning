@@ -137,7 +137,7 @@ public final class Doctor {
                 sender.sendMessage(plugin.message("more",
                         Placeholder.unparsed("count", String.valueOf(findings.size() - SHOWN))));
             } catch (IOException e) {
-                plugin.getLogger().warning("Unable to write check.txt: " + e.getMessage());
+                plugin.getLogger().warning("Could not write check.txt: " + e.getMessage());
             }
         }
     }

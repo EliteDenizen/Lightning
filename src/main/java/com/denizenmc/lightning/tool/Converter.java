@@ -81,7 +81,7 @@ public final class Converter {
                     java.nio.file.Files.copy(file, copy, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                     java.nio.file.Files.writeString(file, after.toString(), charset);
                 } catch (IOException e) {
-                    plugin.getLogger().warning("Unable to convert " + file + ": " + e.getMessage());
+                    plugin.getLogger().warning("Could not convert " + file + ": " + e.getMessage());
                 }
             }
 

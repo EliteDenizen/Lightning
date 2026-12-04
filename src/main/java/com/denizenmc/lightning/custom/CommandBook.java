@@ -61,7 +61,7 @@ public final class CommandBook {
             try (Stream<Path> walk = Files.walk(folder)) {
                 files = walk.filter(path -> path.toString().endsWith(".yml") || path.toString().endsWith(".yaml")).sorted().toList();
             } catch (IOException e) {
-                plugin.getLogger().warning("The commands folder couldn't be read: " + e.getMessage());
+                plugin.getLogger().warning("Could not read the commands folder: " + e.getMessage());
                 files = List.of();
             }
             for (Path path : files) read(folder.relativize(path).toString(), path, found);
@@ -104,10 +104,10 @@ public final class CommandBook {
                         spec.description().isEmpty() ? null : spec.description(), spec.aliases());
                 shapes.put(spec.name(), shape(spec));
                 if (!taken.contains(spec.name())) {
-                    plugin.getLogger().warning("/" + spec.name() + " is taken by another plugin, use /lightning:" + spec.name() + " for yours.");
+                    plugin.getLogger().warning("The command /" + spec.name() + " is already registered by another plugin. Use /lightning:" + spec.name() + " to run Lightning's version.");
                 }
             } catch (RuntimeException e) {
-                plugin.getLogger().warning("/" + spec.name() + " couldn't be registered: " + e.getMessage());
+                plugin.getLogger().warning("Could not register the command /" + spec.name() + ": " + e.getMessage());
             }
         }
         registered = Map.copyOf(shapes);
@@ -115,8 +115,8 @@ public final class CommandBook {
     }
 
     /**
-     * Commands whose new or changed name, aliases, arguments or subcommands only apply after a restart,
-     * such as "/acheck is new". Removed commands are not listed: they stop working right away.
+     * Commands whose new or changed name, aliases, arguments or subcommands only apply after /minecraft:reload
+     * or a restart, such as "/acheck (new)". Removed commands are not listed: they stop working right away.
      */
     public @NotNull List<String> pendingRestart() {
         if (!registeredOnce) return List.of();
@@ -124,8 +124,8 @@ public final class CommandBook {
         List<String> pending = new ArrayList<>();
         for (Spec spec : commands.values()) {
             String old = before.get(spec.name());
-            if (old == null) pending.add("/" + spec.name() + " is new");
-            else if (!old.equals(shape(spec))) pending.add("/" + spec.name() + " has new aliases, arguments or subcommands");
+            if (old == null) pending.add("/" + spec.name() + " (new)");
+            else if (!old.equals(shape(spec))) pending.add("/" + spec.name() + " (changed)");
         }
         return pending;
     }
@@ -156,11 +156,11 @@ public final class CommandBook {
             String name = key.toLowerCase(Locale.ROOT);
             if (section == null || !section.getBoolean("enabled", true)) continue;
             if (!name.matches("[a-z0-9_-]+")) {
-                plugin.getLogger().warning(file + ": skipped '" + key + "', command names can only use letters, numbers, dashes and underscores.");
+                plugin.getLogger().warning(file + ": Skipped the command '" + key + "'. Command names may only contain letters, numbers, dashes and underscores.");
                 continue;
             }
             if (found.containsKey(name)) {
-                plugin.getLogger().warning(file + ": /" + name + " is already in another file, the first one stays.");
+                plugin.getLogger().warning(file + ": Skipped the command /" + name + " because another file already defines it.");
                 continue;
             }
             found.put(name, parse(name, name, section, file, Spec.Sender.ANY));
@@ -267,7 +267,7 @@ public final class CommandBook {
     }
 
     private Spec parse(final String path, final String name, final ConfigurationSection section, final String file, final Spec.Sender inherited) {
-        String where = "/" + path.replace('.', ' ') + " in " + file;
+        String where = file + ", /" + path.replace('.', ' ');
 
         List<Arg> args = new ArrayList<>();
         List<String> problems = new ArrayList<>();
@@ -275,11 +275,11 @@ public final class CommandBook {
             Arg arg = Arg.parse(entry, problems);
             if (arg == null) continue;
             if (!args.isEmpty() && args.get(args.size() - 1).kind() == Arg.Kind.TEXT) {
-                problems.add("argument '" + arg.name() + "' comes after a text argument, which always has to be last");
+                problems.add("Skipped the argument '" + arg.name() + "' because it follows a text argument, which must always come last");
                 continue;
             }
             if (!arg.optional() && !args.isEmpty() && args.get(args.size() - 1).optional()) {
-                problems.add("argument '" + arg.name() + "' is required but comes after an optional one");
+                problems.add("Skipped the required argument '" + arg.name() + "' because it follows an optional one");
                 continue;
             }
             args.add(arg);
@@ -302,7 +302,7 @@ public final class CommandBook {
                 String word = key.toLowerCase(Locale.ROOT);
                 if (child == null || !child.getBoolean("enabled", true)) continue;
                 if (!word.matches("[a-z0-9_-]+")) {
-                    plugin.getLogger().warning(where + ": skipped subcommand '" + key + "', names can only use letters, numbers, dashes and underscores.");
+                    plugin.getLogger().warning(where + ": Skipped the subcommand '" + key + "'. Subcommand names may only contain letters, numbers, dashes and underscores.");
                     continue;
                 }
                 subcommands.put(word, parse(path + "." + word, word, child, file, sender));
@@ -319,11 +319,11 @@ public final class CommandBook {
         for (String alias : section.getStringList("aliases")) {
             String clean = alias.trim().toLowerCase(Locale.ROOT);
             if (clean.matches("[a-z0-9_-]+")) aliases.add(clean);
-            else plugin.getLogger().warning(where + ": skipped alias '" + alias + "', aliases can only use letters, numbers, dashes and underscores.");
+            else plugin.getLogger().warning(where + ": Skipped the alias '" + alias + "'. Aliases may only contain letters, numbers, dashes and underscores.");
         }
         for (Arg arg : args) {
             if (Set.of("player", "world", "uuid").contains(arg.name())) {
-                plugin.getLogger().warning(where + ": argument '" + arg.name() + "' replaces the built-in {" + arg.name() + "} in this command.");
+                plugin.getLogger().warning(where + ": The argument '" + arg.name() + "' replaces the built-in {" + arg.name() + "} value in this command.");
             }
         }
 
@@ -340,7 +340,7 @@ public final class CommandBook {
 
         ConfigurationSection limit = section.getConfigurationSection("limit");
         if (limit == null || limit.getInt("amount", 0) < 1) {
-            plugin.getLogger().warning(where + ": limit needs an amount of at least 1.");
+            plugin.getLogger().warning(where + ": Ignored the limit because its amount must be at least 1.");
             return null;
         }
         String reset = limit.getString("reset", "never").toLowerCase(Locale.ROOT);
@@ -353,7 +353,7 @@ public final class CommandBook {
             default -> Durations.millis(reset, -1L);
         };
         if (window < 0) {
-            plugin.getLogger().warning(where + ": limit reset should be never, hour, day, week, month, or a time like 12h.");
+            plugin.getLogger().warning(where + ": Ignored the limit because its reset must be never, hour, day, week, month or a duration such as 12h.");
             return null;
         }
         return new Spec.Limit(limit.getInt("amount"), window);
@@ -371,7 +371,7 @@ public final class CommandBook {
             }
             Step step = step(map);
             if (step != null) steps.add(step);
-            else plugin.getLogger().warning("Skipped an action Lightning doesn't know: " + map);
+            else plugin.getLogger().warning("Skipped an unknown command action: " + map);
         }
         return List.copyOf(steps);
     }

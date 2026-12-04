@@ -55,7 +55,7 @@ public final class Lightning extends JavaPlugin {
         try {
             packets = Packets.attach(this);
         } catch (Throwable e) {
-            getLogger().log(Level.SEVERE, "PacketEvents is installed but couldn't be used.", e);
+            getLogger().log(Level.SEVERE, "PacketEvents is installed but could not be loaded.", e);
         }
     }
 
@@ -99,14 +99,14 @@ public final class Lightning extends JavaPlugin {
         try {
             metrics = new Metrics(this, 21);
         } catch (Throwable e) {
-            debug("Metrics initialization failed: " + e.getMessage());
+            debug("Could not start metrics: " + e.getMessage());
         }
 
         getLogger().info("Running on " + getServer().getName() + " " + getServer().getMinecraftVersion()
                 + (Faces.SUPPORTED ? "." : ". Player faces require Minecraft 1.21.9 or newer; using the configured fallback."));
         if (packets == null) {
-            getLogger().severe("PacketEvents is not installed, so Lightning can't style messages from other plugins.");
-            getLogger().severe("Download it from " + PACKETEVENTS_DOWNLOAD + " and restart your server. Custom commands still work in the meantime.");
+            getLogger().severe("PacketEvents is not installed, so messages from other plugins will not be styled. Custom commands still work.");
+            getLogger().severe("Download PacketEvents from " + PACKETEVENTS_DOWNLOAD + " and restart the server.");
         }
     }
 
@@ -139,14 +139,14 @@ public final class Lightning extends JavaPlugin {
         commands.load();
         commands.refreshPlayers();
         List<String> pending = commands.pendingRestart();
-        if (!pending.isEmpty()) getLogger().warning(String.join(", ", pending) + ". Run /minecraft:reload or restart the server to apply.");
+        if (!pending.isEmpty()) getLogger().warning("These command changes apply after a server restart: " + String.join(", ", pending) + ".");
         faces.clear();
         charger.rebuild();
         if (packets != null) {
             packets.refresh();
             pulse.start();
         }
-        getLogger().info("Loaded " + count(sparks.names().size(), "spark") + ", " + count(rewires.size(), "rewire") + " and "
+        getLogger().info("Loaded " + count(sparks.names().size(), "Spark") + ", " + count(rewires.size(), "Rewire") + " and "
                 + count(commands.size(), "command") + " in " + (System.nanoTime() - started) / 1_000_000 + "ms.");
     }
 

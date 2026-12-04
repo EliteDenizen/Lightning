@@ -108,7 +108,7 @@ final class Ledger {
             }
         } catch (IOException e) {
             dirty = true;
-            plugin.getLogger().warning("Command cooldowns and limits couldn't be saved: " + e.getMessage());
+            plugin.getLogger().warning("Could not save command cooldowns and limits: " + e.getMessage());
         }
     }
 

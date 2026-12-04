@@ -25,7 +25,7 @@ public final class LegacyLoginScreen implements Listener {
         if (event.getResult() == PlayerLoginEvent.Result.ALLOWED || !plugin.settings().reaches(Surface.KICKS)) return;
         Charged charged = plugin.charger().charge(event.kickMessage(), null, Surface.KICKS);
         // Log the original message to help identify the text a rewire should match.
-        plugin.debug("A login was refused" + (charged == null ? ", nothing matched: " : ", charged: ") + Inspector.describe(event.kickMessage()));
+        plugin.debug("A login was refused" + (charged == null ? " and nothing matched: " : " and the message was styled: ") + Inspector.describe(event.kickMessage()));
         if (charged != null) event.kickMessage(Charger.own(charged.component()));
     }
 }

@@ -130,7 +130,7 @@ public final class Charger {
     private @Nullable Charged fit(@Nullable final Charged charged, @Nullable final Player viewer) {
         if (charged == null || charged.silent() || !Stash.holds(charged.component()) || Clients.objects(viewer)) return charged;
         plugin.debug("Replaced player heads and sprites for "
-                + (viewer == null ? "a login screen" : viewer.getName() + ", their client is older than 1.21.9") + ".");
+                + (viewer == null ? "a login screen" : viewer.getName() + ", whose client is older than 1.21.9") + ".");
         return new Charged(
                 Stash.flatten(charged.component(), fallback()),
                 charged.delivery(),
@@ -390,7 +390,7 @@ public final class Charger {
         try {
             output = deserialize(text, viewer, resolver);
         } catch (RuntimeException e) {
-            plugin.debug("Left a " + surface.key() + " line alone because it didn't parse: " + e.getMessage());
+            plugin.debug("Skipped a " + surface.key() + " line that could not be parsed: " + e.getMessage());
             return new Outcome(null, false);
         } finally {
             ChargeState.close();

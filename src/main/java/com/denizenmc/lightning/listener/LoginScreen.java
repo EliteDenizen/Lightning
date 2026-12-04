@@ -26,12 +26,12 @@ public final class LoginScreen implements Listener {
         Component message = event.getKickMessage();
         if (message == null) return;
         if (!plugin.settings().reaches(Surface.KICKS)) {
-            plugin.debug("A login was refused, but the kicks surface is disabled.");
+            plugin.debug("A login was refused, but the kicks surface is turned off.");
             return;
         }
         Charged charged = plugin.charger().charge(message, null, Surface.KICKS);
         // Log the original message to help identify the text that a rewire should match.
-        plugin.debug("A login was refused" + (charged == null ? ", nothing matched: " : ", charged: ") + Inspector.describe(message));
+        plugin.debug("A login was refused" + (charged == null ? " and nothing matched: " : " and the message was styled: ") + Inspector.describe(message));
         if (charged != null) event.kickMessage(Charger.own(charged.component()));
     }
 }

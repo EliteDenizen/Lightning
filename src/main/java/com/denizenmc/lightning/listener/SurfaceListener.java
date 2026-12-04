@@ -98,7 +98,7 @@ public final class SurfaceListener extends PacketListenerAbstract {
                 if (reaches(Surface.KICKS)) kick(event, viewer);
             } else if (type == PacketType.Play.Server.SHOW_DIALOG) dialog(event, viewer);
         } catch (RuntimeException | StackOverflowError | LinkageError e) {
-            plugin.debug("Skipped a " + type + " packet: " + e.getMessage());
+            plugin.debug("Skipped a " + type + " packet after an error: " + e.getMessage());
         }
     }
 
@@ -343,7 +343,7 @@ public final class SurfaceListener extends PacketListenerAbstract {
         if (!plugin.settings().reaches(Surface.ITEMS) || !plugin.itemsSafe()) return;
         // Creative clients can send items back to the server, potentially saving modified formatting.
         if (viewer != null && viewer.getGameMode() == GameMode.CREATIVE) {
-            plugin.debug("Left items unchanged for " + viewer.getName() + " because they're in creative mode.");
+            plugin.debug("Skipped items for " + viewer.getName() + " because they are in creative mode.");
             return;
         }
 
@@ -480,7 +480,7 @@ public final class SurfaceListener extends PacketListenerAbstract {
         if (type == PacketType.Login.Server.DISCONNECT) {
             WrapperLoginServerDisconnect packet = new WrapperLoginServerDisconnect(event);
             Charged charged = charge(packet.getReason(), null, Surface.KICKS);
-            plugin.debug("Saw a login disconnect" + (charged == null ? ", nothing matched: " : ", charged: ") + Inspector.describe(packet.getReason())
+            plugin.debug("A login was refused" + (charged == null ? " and nothing matched: " : " and the message was styled: ") + Inspector.describe(packet.getReason())
                     + " (" + plugin.rewires().watching(Surface.KICKS) + " rewires watch kicks)");
             if (charged == null) return;
             packet.setReason(charged.component());
@@ -504,7 +504,7 @@ public final class SurfaceListener extends PacketListenerAbstract {
         DialogCharger charger = new DialogCharger(plugin, viewer);
         Dialog dialog = packet.getDialog();
         Dialog charged = charger.charge(dialog);
-        plugin.debug("Saw a " + (dialog == null ? "missing" : dialog.getClass().getSimpleName()) + " dialog, " + (charger.changed() ? "charged it." : "nothing to charge."));
+        plugin.debug((charger.changed() ? "Styled a " : "Found nothing to style in a ") + (dialog == null ? "missing" : dialog.getClass().getSimpleName()) + " dialog.");
         if (!charger.changed()) return;
         packet.setDialog(charged);
         event.markForReEncode(true);

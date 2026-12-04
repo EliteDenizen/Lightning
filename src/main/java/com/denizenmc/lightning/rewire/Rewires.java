@@ -79,7 +79,7 @@ public final class Rewires {
                     values = rule.test(plain);
                 }
             } catch (IllegalStateException e) {
-                plugin.debug("Rewire '" + rule.name() + "' was skipped because it took too long to match a message.");
+                plugin.debug("Skipped the Rewire '" + rule.name() + "' because it took too long to match a message.");
                 continue;
             }
             if (values == null) continue;
@@ -129,7 +129,7 @@ public final class Rewires {
             try {
                 if (!rule.regex().matcher(new Bounded(plain)).find()) continue;
             } catch (IllegalStateException e) {
-                plugin.debug("Rewire '" + rule.name() + "' was skipped because it took too long to match a message.");
+                plugin.debug("Skipped the Rewire '" + rule.name() + "' because it took too long to match a message.");
                 continue;
             }
             String template = Placeholders.enabled() && rule.to() != null && rule.to().indexOf('%') >= 0
@@ -198,7 +198,7 @@ public final class Rewires {
             try (Stream<Path> walk = Files.walk(folder)) {
                 files = walk.filter(path -> path.toString().endsWith(".yml") || path.toString().endsWith(".yaml")).sorted().toList();
             } catch (IOException e) {
-                plugin.getLogger().warning("Unable to read the rewires folder: " + e.getMessage());
+                plugin.getLogger().warning("Could not read the rewires folder: " + e.getMessage());
                 files = List.of();
             }
             for (Path path : files) count += read(folder.relativize(path).toString(), path, found);
@@ -228,7 +228,7 @@ public final class Rewires {
     private @Nullable Rewire parse(final String name, final ConfigurationSection section, final String file) {
         String to = section.getBoolean("drop", false) ? null : section.getString("to");
         if (to == null && !section.getBoolean("drop", false)) {
-            plugin.getLogger().warning(file + ": rewire '" + name + "' requires 'to' or 'drop: true'.");
+            plugin.getLogger().warning(file + ": Skipped the Rewire '" + name + "' because it needs either 'to' or 'drop: true'.");
             return null;
         }
 
@@ -240,7 +240,7 @@ public final class Rewires {
         for (String key : on) {
             Surface surface = Surface.byKey(key);
             if (surface != null) surfaces.add(surface);
-            else plugin.getLogger().warning(file + ": rewire '" + name + "' references an unknown surface: " + key + ".");
+            else plugin.getLogger().warning(file + ": The Rewire '" + name + "' names an unknown surface '" + key + "', which was ignored.");
         }
 
         if (section.isString("lang")) {
@@ -251,7 +251,7 @@ public final class Rewires {
         if (section.isString("replace")) {
             String text = section.getString("replace", "");
             if (text.isEmpty()) {
-                plugin.getLogger().warning(file + ": rewire '" + name + "' has an empty replacement target.");
+                plugin.getLogger().warning(file + ": Skipped the Rewire '" + name + "' because its replace text is empty.");
                 return null;
             }
             return new Rewire(name, Rewire.Kind.REPLACE, text, Pattern.compile(Pattern.quote(text), Pattern.CASE_INSENSITIVE), 0, to, surfaces);
@@ -261,7 +261,7 @@ public final class Rewires {
                 String regex = section.getString("pattern", "");
                 return new Rewire(name, Rewire.Kind.PATTERN, regex, Pattern.compile(regex), 0, to, surfaces);
             } catch (PatternSyntaxException e) {
-                plugin.getLogger().warning(file + ": rewire '" + name + "' has an invalid pattern: " + e.getDescription() + ".");
+                plugin.getLogger().warning(file + ": Skipped the Rewire '" + name + "' because its pattern is invalid: " + e.getDescription() + ".");
                 return null;
             }
         }
@@ -274,11 +274,11 @@ public final class Rewires {
                 String regex = section.getString("regex", "");
                 return new Rewire(name, Rewire.Kind.REGEX, regex, Pattern.compile(regex), 0, to, surfaces);
             } catch (PatternSyntaxException e) {
-                plugin.getLogger().warning(file + ": rewire '" + name + "' has an invalid regex: " + e.getDescription() + ".");
+                plugin.getLogger().warning(file + ": Skipped the Rewire '" + name + "' because its regex is invalid: " + e.getDescription() + ".");
                 return null;
             }
         }
-        plugin.getLogger().warning(file + ": rewire '" + name + "' requires one of: text, contains, regex, lang, replace, or pattern.");
+        plugin.getLogger().warning(file + ": Skipped the Rewire '" + name + "' because it needs one of text, contains, regex, lang, replace or pattern.");
         return null;
     }
 

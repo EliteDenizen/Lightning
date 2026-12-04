@@ -98,7 +98,7 @@ public final class Pulse {
                     beat.user.sendPacketSilently(beat.packet.apply(fresh));
                 } catch (RuntimeException e) {
                     entry.getValue().remove(line.getKey());
-                    plugin.debug("Stopped animating a " + beat.surface.key() + " line: " + e.getMessage());
+                    plugin.debug("Stopped animating a " + beat.surface.key() + " line after an error: " + e.getMessage());
                 }
             }
         }

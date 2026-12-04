@@ -63,12 +63,12 @@ record Arg(@NotNull String name, @NotNull Kind kind, double min, double max, @No
         }
         Object rawName = entry.get("name");
         if (rawName == null) {
-            problems.add("an argument has no name");
+            problems.add("Skipped an argument without a name");
             return null;
         }
         String name = rawName.toString().trim().toLowerCase(Locale.ROOT);
         if (!name.matches("[a-z0-9_]+")) {
-            problems.add("argument '" + name + "' can only use letters, numbers and underscores");
+            problems.add("Skipped the argument '" + name + "'. Argument names may only contain letters, numbers and underscores");
             return null;
         }
 
@@ -76,7 +76,7 @@ record Arg(@NotNull String name, @NotNull Kind kind, double min, double max, @No
         try {
             kind = Kind.valueOf(String.valueOf(entry.containsKey("type") ? entry.get("type") : "word").trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            problems.add("argument '" + name + "' has a type Lightning doesn't know: " + entry.get("type"));
+            problems.add("Skipped the argument '" + name + "' because its type '" + entry.get("type") + "' is unknown");
             return null;
         }
 
@@ -85,7 +85,7 @@ record Arg(@NotNull String name, @NotNull Kind kind, double min, double max, @No
             for (Object option : list) options.add(String.valueOf(option).trim().toLowerCase(Locale.ROOT));
         }
         if (kind == Kind.CHOICE && options.isEmpty()) {
-            problems.add("argument '" + name + "' is a choice but has no options");
+            problems.add("Skipped the argument '" + name + "' because it is a choice with no options");
             return null;
         }
 
@@ -93,7 +93,7 @@ record Arg(@NotNull String name, @NotNull Kind kind, double min, double max, @No
         double max = number(entry.get("max"), kind == Kind.NUMBER ? Integer.MAX_VALUE : Double.MAX_VALUE);
         // Brigadier refuses a range that ends before it starts, which would stop every command from registering.
         if (min > max) {
-            problems.add("argument '" + name + "' has a min above its max, so they were swapped");
+            problems.add("The argument '" + name + "' had a min greater than its max, so the two were swapped");
             double swap = min;
             min = max;
             max = swap;

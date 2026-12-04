@@ -58,7 +58,7 @@ final class Packets {
             boolean oldPackets = PacketEvents.getAPI().getVersion().isOlderThan(PEVersion.fromString("2.15.0"));
             if (newServer && oldPackets) {
                 if (plugin.settings().reaches(Surface.ITEMS)) {
-                    plugin.getLogger().warning("Item names and lore are not processed on this Minecraft version until PacketEvents 2.15.0 or newer is installed.");
+                    plugin.getLogger().warning("Item names and lore will not be styled on this Minecraft version until PacketEvents is updated to 2.15.0 or newer.");
                 }
                 return false;
             }
@@ -75,7 +75,7 @@ final class Packets {
             plugin.getLogger().info("Using PacketEvents " + installed + ".");
             if (installed.isOlderThan(PEVersion.fromString(TESTED))) {
                 plugin.getLogger().warning("PacketEvents " + installed + " is older than " + TESTED
-                        + ", which Lightning is tested with. Update it if newer Minecraft versions or dialogs don't work.");
+                        + ", the version Lightning is tested with. Update it if newer Minecraft versions or dialogs do not work as expected.");
             }
         } catch (Throwable ignored) {
             // Very old PacketEvents builds don't report their version.

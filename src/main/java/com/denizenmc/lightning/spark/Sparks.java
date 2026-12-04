@@ -55,7 +55,7 @@ public final class Sparks {
                         .sorted()
                         .forEach(path -> read(folder.relativize(path).toString(), path, found));
             } catch (IOException e) {
-                plugin.getLogger().warning("Unable to read the sparks folder: " + e.getMessage());
+                plugin.getLogger().warning("Could not read the sparks folder: " + e.getMessage());
             }
         }
         sparks = Map.copyOf(found);
@@ -66,11 +66,11 @@ public final class Sparks {
         for (String key : yaml.getKeys(false)) {
             String name = key.toLowerCase(Locale.ROOT);
             if (!NAME.matcher(name).matches()) {
-                plugin.getLogger().warning(file + ": Skipping '" + key + "'. Spark names may only contain letters, numbers, dots, dashes, and underscores.");
+                plugin.getLogger().warning(file + ": Skipped the Spark '" + key + "'. Spark names may only contain letters, numbers, dots, dashes and underscores.");
                 continue;
             }
             if (found.containsKey(name)) {
-                plugin.getLogger().warning(file + ": Spark '" + name + "' is already defined in another file. The first definition will be used.");
+                plugin.getLogger().warning(file + ": Skipped the Spark '" + name + "' because another file already defines it.");
                 continue;
             }
             Spark spark = parse(yaml, key, file);
@@ -83,7 +83,7 @@ public final class Sparks {
 
         ConfigurationSection section = yaml.getConfigurationSection(key);
         if (section == null) {
-            plugin.getLogger().warning(file + ": '" + key + "' must be text or a section defining a type such as color or formula.");
+            plugin.getLogger().warning(file + ": Skipped the Spark '" + key + "' because it must be text or a section with a type such as color or formula.");
             return null;
         }
         if (section.isString("text")) return new Spark.Text(section.getString("text", ""));
@@ -97,7 +97,7 @@ public final class Sparks {
         if (section.isList("permission")) return ranked(section, key, file);
         if (section.isString("scale")) return scale(section, key, file);
 
-        plugin.getLogger().warning(file + ": '" + key + "' must define text, color, formula, scale, cycle, pick, locale, or permission.");
+        plugin.getLogger().warning(file + ": Skipped the Spark '" + key + "' because it needs one of text, color, formula, scale, cycle, pick, locale or permission.");
         return null;
     }
 
@@ -115,7 +115,7 @@ public final class Sparks {
             Object below = entry.get("below");
             Object text = entry.get("text");
             if (!(below instanceof Number limit) || text == null) {
-                plugin.getLogger().warning(file + ": '" + key + "' has a scale step missing its numeric 'below' value or its 'text' value.");
+                plugin.getLogger().warning(file + ": The Spark '" + key + "' has a scale step without a numeric 'below' or a 'text', which was ignored.");
                 continue;
             }
             steps.add(new Spark.Step(limit.doubleValue(), text.toString()));
@@ -129,7 +129,7 @@ public final class Sparks {
             Object permission = entry.get("has");
             Object text = entry.get("text");
             if (permission == null || text == null) {
-                plugin.getLogger().warning(file + ": '" + key + "' has a permission entry missing its 'has' or 'text' value.");
+                plugin.getLogger().warning(file + ": The Spark '" + key + "' has a permission entry without 'has' or 'text', which was ignored.");
                 continue;
             }
             tiers.add(new Spark.Tier(permission.toString(), text.toString()));
@@ -141,7 +141,7 @@ public final class Sparks {
         String raw = section.getString("color", "").trim();
         TextColor color = raw.startsWith("#") ? TextColor.fromHexString(raw) : NamedTextColor.NAMES.value(raw.toLowerCase(Locale.ROOT));
         if (color == null) {
-            plugin.getLogger().warning(file + ": '" + key + "' uses an unknown color: " + raw + ".");
+            plugin.getLogger().warning(file + ": Skipped the Spark '" + key + "' because '" + raw + "' is not a known color.");
             return null;
         }
 
@@ -150,7 +150,7 @@ public final class Sparks {
         for (String decoration : section.getStringList("style")) {
             TextDecoration found = TextDecoration.NAMES.value(decoration.toLowerCase(Locale.ROOT));
             if (found != null) style.add(found);
-            else plugin.getLogger().warning(file + ": '" + key + "' uses an unknown text style: " + decoration + ".");
+            else plugin.getLogger().warning(file + ": The Spark '" + key + "' uses an unknown style '" + decoration + "', which was ignored.");
         }
         return new Spark.Color(Tag.styling(style.toArray(StyleBuilderApplicable[]::new)));
     }
