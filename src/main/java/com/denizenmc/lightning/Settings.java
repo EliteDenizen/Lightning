@@ -17,21 +17,22 @@ import java.util.Set;
 public final class Settings {
 
     private final Lightning plugin;
-    private final Set<Surface> surfaces = EnumSet.noneOf(Surface.class);
-    private final Map<String, String> messages = new HashMap<>();
-    private boolean markerOnly;
-    private boolean placeholderApi;
-    private Placeholders.Trust placeholderTrust = Placeholders.Trust.FORMATTING;
-    private boolean guard;
-    private long guardMemory;
-    private boolean plainItemNames;
-    private String faceFallback;
-    private int cacheSize;
-    private int centerWidth;
-    private boolean faceShadow;
-    private long pulse;
-    private ZoneId zone;
-    private boolean debug;
+    // Network threads read these during a reload, so each is replaced in one step rather than cleared and refilled.
+    private volatile Set<Surface> surfaces = Set.of();
+    private volatile Map<String, String> messages = Map.of();
+    private volatile boolean markerOnly;
+    private volatile boolean placeholderApi;
+    private volatile Placeholders.Trust placeholderTrust = Placeholders.Trust.FORMATTING;
+    private volatile boolean guard;
+    private volatile long guardMemory;
+    private volatile boolean plainItemNames;
+    private volatile String faceFallback;
+    private volatile int cacheSize;
+    private volatile int centerWidth;
+    private volatile boolean faceShadow;
+    private volatile long pulse;
+    private volatile ZoneId zone;
+    private volatile boolean debug;
 
     Settings(@NotNull final Lightning plugin) {
         this.plugin = plugin;
@@ -44,8 +45,9 @@ public final class Settings {
         markerOnly = config.getString("detect", "smart").equalsIgnoreCase("marker");
         placeholderApi = config.getBoolean("placeholders", true);
         placeholderTrust = Placeholders.Trust.of(config.getString("placeholder-tags", "formatting"));
-        guardMemory = Durations.millis(config.getString("guard"), 600_000L);
-        guard = guardMemory > 0;
+        long memory = Durations.millis(config.getString("guard"), 600_000L);
+        guardMemory = memory;
+        guard = memory > 0;
         plainItemNames = !config.getBoolean("items.italics", false);
         faceFallback = config.getString("faces.fallback", "");
         faceShadow = config.getBoolean("faces.shadow", false);
@@ -62,18 +64,20 @@ public final class Settings {
             plugin.getLogger().warning("The time zone '" + zoneName + "' is unknown, so the system default is used instead.");
         }
 
-        surfaces.clear();
+        Set<Surface> reached = EnumSet.noneOf(Surface.class);
         for (Surface surface : Surface.values()) {
             // Surfaces added after a server set up its config stay off until enabled, so updating changes nothing.
             boolean fallback = surface != Surface.NAMES;
-            if (config.getBoolean("surfaces." + surface.key(), fallback)) surfaces.add(surface);
+            if (config.getBoolean("surfaces." + surface.key(), fallback)) reached.add(surface);
         }
+        surfaces = reached;
 
-        messages.clear();
+        Map<String, String> written = new HashMap<>();
         ConfigurationSection section = config.getConfigurationSection("messages");
         if (section != null) {
-            for (String key : section.getKeys(false)) messages.put(key, section.getString(key, ""));
+            for (String key : section.getKeys(false)) written.put(key, section.getString(key, ""));
         }
+        messages = written;
     }
 
     public boolean markerOnly() {

@@ -131,7 +131,8 @@ public final class Lightning extends JavaPlugin {
         }
     }
 
-    public void load() {
+    // Synchronized because two players can reload at once on Folia.
+    public synchronized void load() {
         long started = System.nanoTime();
         settings.load();
         sparks.load();

@@ -103,7 +103,7 @@ public final class Charger {
         if (plugin.rewires().watching(surface) == 0 && !Sense.worthLooking(input, placeholders)) return null;
 
         // Plugins often resend identical components, so cache their complete results.
-        Input key = new Input(surface.safe(), surface.bolts(), input);
+        Input key = new Input(surface, input);
         Object answer = known.get(key);
 
         if (answer == UNTOUCHED) return null;
@@ -368,7 +368,7 @@ public final class Charger {
         String text = resolvePlaceholders ? Placeholders.apply(viewer, source) : source;
 
         // Resolve placeholders before building the cache key so identical results can reuse parsed output.
-        String key = (surface.safe() ? "s" : "f") + text;
+        String key = rules(surface) + text;
         Component cached = parsed.get(key);
 
         if (cached != null) return new Outcome(Charged.inPlace(cached), !resolvePlaceholders);
@@ -419,6 +419,14 @@ public final class Charger {
         );
 
         return new Outcome(charged, !resolvePlaceholders && !state.live() && !state.personal());
+    }
+
+    // Parsed text is only shared between surfaces that treat it the same way: items also remove italics,
+    // and only chat runs Bolts.
+    private static char rules(final Surface surface) {
+        if (surface == Surface.ITEMS) return 'i';
+        if (surface.bolts()) return 'b';
+        return surface.safe() ? 's' : 'f';
     }
 
     private static Outcome restore(final Outcome outcome, final Stash stash) {
@@ -472,8 +480,8 @@ public final class Charger {
         cache.put(key, value);
     }
 
-    // Surfaces with identical tag rules can share cached results.
-    private record Input(boolean safe, boolean bolts, Component component) {
+    // Rewires are set per surface, so the same text can have a different result on each one.
+    private record Input(Surface surface, Component component) {
     }
 
     // Indicates whether a result remains valid until the next reload.

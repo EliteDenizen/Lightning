@@ -56,7 +56,7 @@ placeholders: true
 # Legacy § colors returned by placeholders are converted in every mode.
 placeholder-tags: formatting
 
-# Duration that Guard retains player input from chat, commands, signs, and
+# Duration that Guard retains player input from chat, commands, signs, books, dialogs, and
 # anvil renames to prevent user supplied text from being interpreted as
 # Lightning formatting. Input is recorded even when another plugin cancels
 # the event, since chat plugins often cancel it and send their own copy.

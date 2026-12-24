@@ -3,6 +3,8 @@ package com.denizenmc.lightning.charge;
 import com.denizenmc.lightning.Lightning;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -19,6 +21,9 @@ public final class Guard {
 
     private static final int LIMIT = 2048;
     private static final int MAX_INPUT = 1024;
+    // Keeps one player from pushing out what everyone else typed.
+    private static final int PLAYER_LIMIT = 256;
+    private static final int MAX_ARGUMENTS = 5;
     private static final MiniMessage MINI = MiniMessage.miniMessage();
     private static final Pattern TAGS = Pattern.compile("<[^<>]*>");
     private static final Pattern TAG = Pattern.compile("<([a-zA-Z_][a-zA-Z0-9_-]*):[^<>]*>");
@@ -39,7 +44,24 @@ public final class Guard {
         this.plugin = plugin;
     }
 
-    public void remember(@Nullable final String input) {
+    /**
+     * Remembers what follows the command name. Commands put free text after a different number of arguments,
+     * such as "/msg Bob hi" and "/mail send Bob hi", so the text is remembered from each of the first few.
+     */
+    public void rememberArguments(@NotNull final Player player, @NotNull final String command) {
+        int space = command.indexOf(' ');
+        for (int i = 0; i < MAX_ARGUMENTS && space >= 0; i++) {
+            remember(player, command.substring(space + 1));
+            space = command.indexOf(' ', space + 1);
+        }
+    }
+
+    public void remember(@NotNull final Player player, @Nullable final String input) {
+        if (input == null || (input.indexOf('<') < 0 && input.indexOf('%') < 0)) return;
+        remember(input, player.getName(), PlainTextComponentSerializer.plainText().serialize(player.displayName()));
+    }
+
+    void remember(@Nullable final String input, @NotNull final String author, @NotNull final String nickname) {
         if (input == null || input.isEmpty() || !plugin.settings().guard()) return;
         if (input.indexOf('<') < 0 && input.indexOf('%') < 0) return;
         String text = input.length() > MAX_INPUT ? input.substring(0, MAX_INPUT) : input;
@@ -50,25 +72,35 @@ public final class Guard {
 
         long expires = System.currentTimeMillis() + plugin.settings().guardMemory();
         prune(System.currentTimeMillis());
-        if (visible(text) >= 3) store(text, expires);
+        if (visible(text) >= 3) store(text, expires, author, Set.of());
+        // A placeholder on its own also appears in other plugins' messages. Blocking it everywhere would let a player
+        // break those, so it's only kept as text in messages that also show the name of whoever typed it.
+        else if (PLACEHOLDERS.matcher(text).find()) store(text.strip(), expires, author, names(author, nickname));
 
         // Remember risky tags on their own as well. Plugins often reformat what a player typed, for example by
         // trimming it or adding their own text around it, so the full input may never appear unchanged.
         Matcher matcher = TAG.matcher(text);
         while (matcher.find()) {
-            if (RISKY.contains(matcher.group(1).toLowerCase(Locale.ROOT))) store(matcher.group(), expires);
+            if (RISKY.contains(matcher.group(1).toLowerCase(Locale.ROOT))) store(matcher.group(), expires, author, Set.of());
         }
     }
 
-    private void store(final String input, final long expires) {
+    private static Set<String> names(final String author, final String nickname) {
+        return nickname.isBlank() || nickname.equals(author) ? Set.of(author) : Set.of(author, nickname);
+    }
+
+    private void store(final String input, final long expires, final String author, final Set<String> near) {
         // Messages are matched against the text Lightning reads, so use the same escaping the serializer applies.
         String escaped = MINI.serialize(Component.text(input));
         String readable = Sense.unescape(escaped);
         boolean placeholders = input.indexOf('%') >= 0;
         if (readable.equals(escaped) && !placeholders) return;
         // The same text is kept once, so repeated chat lines or anvil events can't crowd out other memories.
-        memories.removeIf(memory -> memory.readable().equals(readable));
-        memories.addLast(new Memory(readable, escaped, placeholders, expires));
+        memories.removeIf(memory -> memory.readable().equals(readable) && memory.near().equals(near));
+        memories.addLast(new Memory(readable, escaped, placeholders, expires, author, near));
+        if (memories.stream().filter(memory -> memory.author().equals(author)).count() > PLAYER_LIMIT) {
+            memories.stream().filter(memory -> memory.author().equals(author)).findFirst().ifPresent(memories::remove);
+        }
         while (memories.size() > LIMIT) memories.pollFirst();
     }
 
@@ -91,6 +123,7 @@ public final class Guard {
                 continue;
             }
             if (!result.contains(memory.readable())) continue;
+            if (!memory.near().isEmpty() && memory.near().stream().noneMatch(text::contains)) continue;
             result = escape(result, memory);
             if (memory.placeholders()) blocksPlaceholders = true;
         }
@@ -116,8 +149,8 @@ public final class Guard {
         return out.append(text, from, text.length()).toString();
     }
 
-    // Ignore standalone tags and placeholders. Remembering them could escape legitimate plugin messages,
-    // and by themselves they do not contain enough text to pose the same risk.
+    // Counts the text left without tags and placeholders. Input with next to none isn't remembered as a whole,
+    // since the same bare tag or placeholder is likely to appear in legitimate plugin messages.
     private static int visible(final String input) {
         String stripped = TAGS.matcher(input).replaceAll("");
         stripped = PLACEHOLDERS.matcher(stripped).replaceAll("");
@@ -136,6 +169,7 @@ public final class Guard {
     }
 
     // readable is how the input appears in the text Lightning reads; escaped is the form MiniMessage shows literally.
-    private record Memory(String readable, String escaped, boolean placeholders, long expires) {
+    // When near isn't empty, the memory only applies to messages containing one of those names.
+    private record Memory(String readable, String escaped, boolean placeholders, long expires, String author, Set<String> near) {
     }
 }

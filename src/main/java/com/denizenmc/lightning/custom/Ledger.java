@@ -27,6 +27,10 @@ final class Ledger {
     // How long each command's timestamps matter, keyed like the stored entries. 0 means forever.
     private volatile Map<String, Long> retention = Map.of();
     private volatile boolean dirty;
+    // When the file was last read or written, to notice edits made by hand.
+    private long stamp = -1;
+    // Files from before 0.2.3 stored "/kit daily" as "kit-daily", the same as a command named /kit-daily.
+    private boolean legacy;
 
     Ledger(@NotNull final Lightning plugin) {
         this.plugin = plugin;
@@ -68,14 +72,42 @@ final class Ledger {
     }
 
     // Called after commands load, so entries for commands whose cooldown has long passed can be dropped.
-    void retain(@NotNull final Map<String, Long> windows) {
+    synchronized void retain(@NotNull final Map<String, Long> windows) {
         retention = Map.copyOf(windows);
+        for (String command : windows.keySet()) {
+            if (command.indexOf(' ') >= 0) adopt(command, windows);
+        }
+        legacy = false;
     }
 
-    synchronized void load() {
+    // Moves uses saved under a subcommand's old name to its own entry, so updating doesn't reset one-time rewards.
+    private void adopt(final String command, final Map<String, Long> windows) {
+        String old = command.replace(' ', '-');
+        boolean shared = windows.containsKey(old);
+        // Both commands wrote to the old entry, so it is copied once and each keeps its own from then on.
+        if (shared && !legacy) return;
+        for (String key : List.copyOf(uses.keySet())) {
+            int split = key.indexOf('/');
+            if (!key.substring(split + 1).equals(old)) continue;
+            List<Long> times = shared ? uses.get(key) : uses.remove(key);
+            if (times != null) uses.putIfAbsent(key.substring(0, split + 1) + command, times);
+            dirty = true;
+        }
+    }
+
+    // Writes recent uses first, then reads the file again only if someone edited it. If it can't be written,
+    // the uses in memory are kept, since the file is out of date.
+    synchronized void refresh() {
+        save();
+        if (!dirty && file.lastModified() != stamp) load();
+    }
+
+    private void load() {
         uses.clear();
+        stamp = file.lastModified();
         if (!file.exists()) return;
         YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+        legacy = yaml.getInt("format", 1) < 2;
         for (String player : yaml.getKeys(false)) {
             ConfigurationSection section = yaml.getConfigurationSection(player);
             if (section == null) continue;
@@ -92,6 +124,7 @@ final class Ledger {
         if (!dirty) return;
         dirty = false;
         YamlConfiguration yaml = new YamlConfiguration();
+        yaml.set("format", 2);
         uses.forEach((key, times) -> {
             int split = key.indexOf('/');
             yaml.set(key.substring(0, split) + "." + key.substring(split + 1), times);
@@ -106,6 +139,7 @@ final class Ledger {
             } catch (AtomicMoveNotSupportedException e) {
                 Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
             }
+            stamp = file.lastModified();
         } catch (IOException e) {
             dirty = true;
             plugin.getLogger().warning("Could not save command cooldowns and limits: " + e.getMessage());
@@ -128,9 +162,9 @@ final class Ledger {
         if (uses.values().removeIf(List::isEmpty)) dirty = true;
     }
 
-    // Replace dots in command paths so they don't create nested YAML keys.
+    // Dots would create nested YAML keys. Command names can't contain spaces, so "kit daily" can't clash with "kit-daily".
     static String path(final Spec spec) {
-        return spec.path().replace('.', '-');
+        return spec.path().replace('.', ' ');
     }
 
     private static String key(final UUID player, final Spec spec) {

@@ -15,7 +15,7 @@ import org.jetbrains.annotations.Nullable;
 final class Packets {
 
     // The PacketEvents version Lightning is built and tested against.
-    static final String TESTED = "2.14.0";
+    static final String TESTED = "2.15.1";
 
     private final Lightning plugin;
     private SurfaceListener listener;

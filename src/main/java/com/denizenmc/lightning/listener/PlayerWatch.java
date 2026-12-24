@@ -15,11 +15,13 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.SignChangeEvent;
 import org.bukkit.event.inventory.PrepareAnvilEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
+import org.bukkit.event.player.PlayerEditBookEvent;
 import org.bukkit.event.player.PlayerGameModeChangeEvent;
 import org.bukkit.event.player.PlayerKickEvent;
 import org.bukkit.event.player.PlayerLocaleChangeEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.server.ServerListPingEvent;
+import org.bukkit.inventory.meta.BookMeta;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Locale;
@@ -40,7 +42,7 @@ public final class PlayerWatch implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     public void onChat(@NotNull final AsyncChatEvent event) {
         if (trusted(event.getPlayer())) return;
-        plugin.guard().remember(PLAIN.serialize(event.originalMessage()));
+        plugin.guard().remember(event.getPlayer(), PLAIN.serialize(event.originalMessage()));
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -53,15 +55,21 @@ public final class PlayerWatch implements Listener {
         // Admins test tags with /lightning parse, so their input there is meant to be processed. Anyone else
         // only gets the unknown-command reply, which echoes the input back and must stay literal.
         if (OWN_LABELS.contains(label.substring(label.indexOf(':') + 1)) && event.getPlayer().hasPermission("lightning.admin")) return;
-        plugin.guard().remember(command.substring(first + 1));
-        int second = command.indexOf(' ', first + 1);
-        if (second > 0) plugin.guard().remember(command.substring(second + 1));
+        plugin.guard().rememberArguments(event.getPlayer(), command);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onSign(@NotNull final SignChangeEvent event) {
         if (trusted(event.getPlayer())) return;
-        for (Component line : event.lines()) plugin.guard().remember(PLAIN.serialize(line));
+        for (Component line : event.lines()) plugin.guard().remember(event.getPlayer(), PLAIN.serialize(line));
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onBook(@NotNull final PlayerEditBookEvent event) {
+        if (trusted(event.getPlayer())) return;
+        BookMeta book = event.getNewBookMeta();
+        if (book.hasTitle()) plugin.guard().remember(event.getPlayer(), book.getTitle());
+        for (Component page : book.pages()) plugin.guard().remember(event.getPlayer(), PLAIN.serialize(page));
     }
 
     // Anvil names end up on items and, through name tags, on mobs, both of which Lightning can process.
@@ -69,7 +77,7 @@ public final class PlayerWatch implements Listener {
     public void onRename(@NotNull final PrepareAnvilEvent event) {
         for (org.bukkit.entity.HumanEntity viewer : event.getInventory().getViewers()) {
             if (viewer instanceof Player player && !trusted(player)) {
-                plugin.guard().remember(renameText(event));
+                plugin.guard().remember(player, renameText(event));
                 return;
             }
         }

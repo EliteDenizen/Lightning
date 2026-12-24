@@ -6,6 +6,7 @@ import com.denizenmc.lightning.charge.Charger;
 import com.denizenmc.lightning.charge.Surface;
 import com.github.retrooper.packetevents.event.PacketListenerAbstract;
 import com.github.retrooper.packetevents.event.PacketListenerPriority;
+import com.github.retrooper.packetevents.event.PacketReceiveEvent;
 import com.github.retrooper.packetevents.event.PacketSendEvent;
 import com.github.retrooper.packetevents.protocol.component.ComponentType;
 import com.github.retrooper.packetevents.protocol.component.ComponentTypes;
@@ -14,10 +15,15 @@ import com.github.retrooper.packetevents.protocol.dialog.Dialog;
 import com.github.retrooper.packetevents.protocol.entity.data.EntityData;
 import com.github.retrooper.packetevents.protocol.entity.data.EntityDataTypes;
 import com.github.retrooper.packetevents.protocol.item.ItemStack;
+import com.github.retrooper.packetevents.protocol.nbt.NBT;
+import com.github.retrooper.packetevents.protocol.nbt.NBTCompound;
+import com.github.retrooper.packetevents.protocol.nbt.NBTList;
+import com.github.retrooper.packetevents.protocol.nbt.NBTString;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.protocol.packettype.PacketTypeCommon;
 import com.github.retrooper.packetevents.wrapper.configuration.server.WrapperConfigServerDisconnect;
 import com.github.retrooper.packetevents.wrapper.login.server.WrapperLoginServerDisconnect;
+import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientCustomClickAction;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerActionBar;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerBossBar;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDestroyEntities;
@@ -100,6 +106,26 @@ public final class SurfaceListener extends PacketListenerAbstract {
         } catch (RuntimeException | StackOverflowError | LinkageError e) {
             plugin.debug("Skipped a " + type + " packet after an error: " + e.getMessage());
         }
+    }
+
+    // Text typed into a dialog reaches plugins through this packet, so Guard reads it before they do.
+    @Override
+    public void onPacketReceive(@NotNull final PacketReceiveEvent event) {
+        // Compared by name, since older PacketEvents versions don't have this packet.
+        if (!event.getPacketType().getName().equals("CUSTOM_CLICK_ACTION")) return;
+        Player player = event.getPlayer();
+        if (player == null || player.hasPermission("lightning.trusted")) return;
+        try {
+            typed(player, new WrapperPlayClientCustomClickAction(event).getPayload());
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
+            plugin.debug("Could not read a dialog response: " + e.getMessage());
+        }
+    }
+
+    private void typed(final Player player, final @Nullable NBT value) {
+        if (value instanceof NBTString text) plugin.guard().remember(player, text.getValue());
+        else if (value instanceof NBTCompound compound) compound.getTags().values().forEach(entry -> typed(player, entry));
+        else if (value instanceof NBTList<?> list) list.getTags().forEach(entry -> typed(player, entry));
     }
 
     private void chat(final PacketSendEvent event, final Player viewer) {

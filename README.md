@@ -14,7 +14,7 @@ Requires Paper or Folia 1.21 to 26.3, Java 21 and the [PacketEvents](https://mod
 ## Note on processing
 Lightning only touches messages that contain its tags, so commands like `/home <name>` stay as they are. It never touches the chat players type themselves, only messages sent by the server and other plugins.
 
-Anything a player types (chat, commands, signs, anvil names) is treated as plain text, even when another plugin repeats it in a message, so players can't sneak in clicks, hovers or sounds. Placeholder values, item names and entity names can only change how text looks.
+Anything a player types (chat, commands, signs, books, dialogs, anvil names) is treated as plain text, even when another plugin repeats it in a message, so players can't sneak in clicks, hovers or sounds. Placeholder values, item names and entity names can only change how text looks.
 
 ## Usage
 Once Lightning is installed, MiniMessage works in other plugins' configs:

@@ -67,9 +67,7 @@ public final class CommandBook {
             for (Path path : files) read(folder.relativize(path).toString(), path, found);
         }
         commands = Map.copyOf(found);
-        // Write uses recorded since the last autosave first, or a reload would quietly reset recent cooldowns.
-        ledger.save();
-        ledger.load();
+        ledger.refresh();
         Map<String, Long> windows = new HashMap<>();
         for (Spec spec : found.values()) windows(spec, windows);
         ledger.retain(windows);
@@ -93,8 +91,8 @@ public final class CommandBook {
         ledger.reset(player);
     }
 
-    // Reloads update existing command behavior. New commands and arguments need /minecraft:reload or a restart,
-    // since Paper only rebuilds the command tree then. Paper calls this again on /minecraft:reload.
+    // Reloads update existing command behavior. New commands and arguments need a restart,
+    // since the command tree is built when the server starts.
     public void register(@NotNull final Commands registrar) {
         Map<String, String> shapes = new HashMap<>();
         for (Spec spec : commands.values()) {
@@ -115,8 +113,8 @@ public final class CommandBook {
     }
 
     /**
-     * Commands whose new or changed name, aliases, arguments or subcommands only apply after /minecraft:reload
-     * or a restart, such as "/acheck (new)". Removed commands are not listed: they stop working right away.
+     * Commands whose new or changed name, aliases, arguments or subcommands only apply after
+     * a restart, such as "/acheck (new)". Removed commands are not listed: they stop working right away.
      */
     public @NotNull List<String> pendingRestart() {
         if (!registeredOnce) return List.of();
