@@ -56,6 +56,8 @@ tasks {
     }
 
     processResources {
+        // Without this, Gradle keeps the previous version in plugin.yml when only the commit changes.
+        inputs.property("version", project.version)
         filteringCharset = "UTF-8"
         filesMatching("plugin.yml") {
             expand("version" to project.version)
