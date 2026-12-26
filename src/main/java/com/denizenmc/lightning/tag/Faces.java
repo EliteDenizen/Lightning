@@ -86,7 +86,8 @@ public final class Faces {
 
     private static boolean available() {
         try {
-            Class.forName("net.kyori.adventure.text.object.ObjectContents");
+            // Another plugin can bundle this class on an older server, so the server's own Component must accept it too.
+            Component.class.getMethod("object", Class.forName("net.kyori.adventure.text.object.ObjectContents"));
             return true;
         } catch (Throwable e) {
             return false;

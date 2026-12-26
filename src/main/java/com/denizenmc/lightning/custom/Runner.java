@@ -19,6 +19,9 @@ import java.util.concurrent.ThreadLocalRandom;
 // Executes an action list in order, resuming delayed steps on the appropriate thread, including on Folia.
 final class Runner {
 
+    // Older 1.21 servers don't have Bukkit.isGlobalTickThread(), so commands always go through the scheduler there.
+    private static final boolean GLOBAL_CHECK = hasGlobalCheck();
+
     private final Lightning plugin;
     private final Ledger ledger;
 
@@ -162,8 +165,17 @@ final class Runner {
         return out.toString();
     }
 
+    private static boolean hasGlobalCheck() {
+        try {
+            Bukkit.class.getMethod("isGlobalTickThread");
+            return true;
+        } catch (NoSuchMethodException e) {
+            return false;
+        }
+    }
+
     private void dispatch(final String command) {
-        if (Bukkit.isGlobalTickThread()) Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command);
+        if (GLOBAL_CHECK && Bukkit.isGlobalTickThread()) Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command);
         else Bukkit.getGlobalRegionScheduler().execute(plugin, () -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command));
     }
 
