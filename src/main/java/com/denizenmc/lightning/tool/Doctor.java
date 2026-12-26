@@ -35,7 +35,7 @@ public final class Doctor {
     private static final int SHOWN = 12;
     private static final java.util.Set<String> OWN_PLACEHOLDERS = java.util.Set.of(
             "prefix", "sparks", "rewires", "commands", "usage", "count", "names", "surface", "time", "name",
-            "choices", "files", "found", "lines");
+            "choices", "changes", "files", "found", "lines");
 
     private final Lightning plugin;
 
@@ -63,7 +63,7 @@ public final class Doctor {
         });
     }
 
-    private void scan(final String name, final Path file, final List<Finding> findings) {
+    void scan(final String name, final Path file, final List<Finding> findings) {
         List<String> lines;
         try {
             lines = java.nio.file.Files.readAllLines(file, StandardCharsets.UTF_8);
@@ -190,6 +190,6 @@ public final class Doctor {
         return previous[b.length()];
     }
 
-    private record Finding(String file, int line, String text, String problem) {
+    record Finding(String file, int line, String text, String problem) {
     }
 }
