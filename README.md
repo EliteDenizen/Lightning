@@ -1,5 +1,5 @@
 ## Lightning
-[![Paper & Folia](https://tools.denizenmc.com/api/cloud/raw/dNCtFT6Rtt3N.png)](https://papermc.io) [![Java 21](https://tools.denizenmc.com/api/cloud/raw/g8AGSg245TBX.png)](https://docs.papermc.io/misc/java-install) [![Documentation](https://tools.denizenmc.com/api/cloud/raw/wEKeXC9SUNo3.png)](https://denizenmc.com/docs/lightning) [![Discord](https://tools.denizenmc.com/api/cloud/raw/ESwZALwTz4Sp.png)](https://support.denizenmc.com/)
+[![Paper & Folia](https://tools.denizenmc.com/api/cloud/raw/dNCtFT6Rtt3N.png)](https://papermc.io) [![Documentation](https://tools.denizenmc.com/api/cloud/raw/wEKeXC9SUNo3.png)](https://denizenmc.com/docs/lightning) [![Discord](https://tools.denizenmc.com/api/cloud/raw/ESwZALwTz4Sp.png)](https://support.denizenmc.com/)
 
 Lets you use [MiniMessage](https://docs.advntr.dev/minimessage/format) in messages from any plugin, including plugins that only support legacy `&` codes. See our [documentation](https://denizenmc.com/docs/lightning) for more information.
 
